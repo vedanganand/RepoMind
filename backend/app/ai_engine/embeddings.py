@@ -1,0 +1,43 @@
+"""Generate semantic embeddings for symbol-aware code chunks."""
+from functools import lru_cache
+from typing import Any
+
+import numpy as np
+from sentence_transformers import SentenceTransformer
+
+from ..config import settings
+
+
+@lru_cache(maxsize=1)
+def get_embedding_model() -> SentenceTransformer:
+    """Load the configured model once per backend process."""
+    return SentenceTransformer(settings.EMBEDDING_MODEL)
+
+
+def chunk_to_embedding_text(chunk: dict[str, Any]) -> str:
+    """Include symbol and file context to improve code retrieval."""
+    return (
+        f"File: {chunk.get('file_path', '')}\n"
+        f"Language: {chunk.get('language', 'unknown')}\n"
+        f"Symbol type: {chunk.get('symbol_type', 'code')}\n"
+        f"Symbol: {chunk.get('symbol', 'module')}\n"
+        f"Code:\n{chunk.get('code', '')}"
+    )
+
+
+def embed_texts(texts: list[str]) -> np.ndarray:
+    """Return normalized float32 vectors; normalized vectors enable cosine search."""
+    if not texts:
+        return np.empty((0, 0), dtype=np.float32)
+
+    vectors = get_embedding_model().encode(
+        texts,
+        convert_to_numpy=True,
+        normalize_embeddings=True,
+        show_progress_bar=False,
+    )
+    return np.asarray(vectors, dtype=np.float32)
+
+
+def embed_chunks(chunks: list[dict[str, Any]]) -> np.ndarray:
+    return embed_texts([chunk_to_embedding_text(chunk) for chunk in chunks])

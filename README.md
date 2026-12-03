@@ -36,3 +36,32 @@ RepoMind is an AI-powered codebase intelligence platform designed to help develo
 ## Configuration
 
 Copy `.env.example` to `.env` and fill in your environment-specific values before running services.
+
+
+## AI / RAG setup (Member 2)
+
+The AI engine uses Sentence Transformers (`all-MiniLM-L6-v2`) for local code embeddings,
+FAISS for persistent per-repository semantic search, and the Google Gemini API
+for answer generation. See `backend/app/ai_engine/README.md` for the integration contract,
+API examples, and limitations.
+
+1. Copy `.env.example` to `.env` in the repository root.
+2. Set `GEMINI_API_KEY` in `.env`; never commit the real key.
+3. Install dependencies with `pip install -r requirements.txt`.
+4. Start the API with `uvicorn backend.app.main:app --reload`.
+5. Open `http://localhost:8000/docs`.
+
+The ingestion/parser integration should call `index_code_chunks(repo_id, parsed_chunks)`
+with the complete current chunk list after parsing. Each chunk needs `file_path`, `code`,
+`start_line`, and `end_line`; `language`, `symbol`, and `symbol_type` improve retrieval.
+
+
+### Gemini primary model and automatic fallback
+
+- Primary: `gemini-4-hydrogen`
+- Rate-limit fallback: `gemini-3.8-flash`
+- Optional lighter fallback: set `GEMINI_FALLBACK_MODEL=gemini-3.5-flash-lite`
+
+The backend switches to the fallback only when the primary model returns HTTP 429
+/ `RESOURCE_EXHAUSTED`. Configure `GEMINI_API_KEY`, `GEMINI_MODEL`, and
+`GEMINI_FALLBACK_MODEL` in `.env`.
