@@ -1,95 +1,49 @@
-
+"""Python-only repository ingestion pipeline."""
 from pathlib import Path
 
 from .file_scanner import scan_repository
-from .chunker import chunk_code
 from .parsers.python_parser import PythonParser
 
 
 def ingest_repository(repository_path):
-    """
-    Scan a repository, parse Python files and create code chunks.
-
-    Returns repository information, parsed symbols and chunks.
-    """
-
-    root = Path(repository_path)
-
-    if not root.exists():
-        raise FileNotFoundError(
-            f"Repository not found: {repository_path}"
-        )
-
-    if not root.is_dir():
-        raise NotADirectoryError(
-            f"Expected a repository folder: {repository_path}"
-        )
-
-    # Step 1: Find supported source files
+    root = Path(repository_path).resolve()
     files = scan_repository(root)
-
-    # Step 2: Prepare parser and result collections
     parser = PythonParser()
+    symbols, chunks, errors = [], [], []
 
-    all_symbols = []
-    all_chunks = []
-    parse_errors = []
-
-    # Step 3: Process every discovered file
-    for file_info in files:
-
-        file_path = file_info["file_path"]
-        language = file_info["language"]
-
-        full_path = root / file_path
-
+    for info in files:
+        relative = info["file_path"]
+        path = root / relative
         try:
-            source_code = full_path.read_text(
-                encoding="utf-8",
-                errors="replace"
-            )
-        except OSError as error:
-            parse_errors.append({
-                "file_path": file_path,
-                "error": str(error)
-            })
-            continue
+            source = path.read_text(encoding="utf-8", errors="replace")
+            parsed = parser.parse(source, relative)
+            symbols.extend(parsed)
+            # AST symbols form coherent retrieval chunks; preserve module code
+            # when a file contains no definitions/imports.
+            file_chunks = [
+                item for item in parsed
+                if item.get("symbol_type") in {"function", "class"}
+            ]
+            if not file_chunks and source.strip():
+                lines = source.splitlines()
+                file_chunks = [{
+                    "file_path": relative, "language": "python",
+                    "symbol": "module", "symbol_type": "module",
+                    "code": source, "start_line": 1,
+                    "end_line": max(1, len(lines)),
+                }]
+            chunks.extend(file_chunks)
+        except (OSError, ValueError) as exc:
+            errors.append({"file_path": relative, "error": str(exc)})
 
-        # Step 4: Parse Python source code
-        if language == "python":
-            try:
-                symbols = parser.parse(
-                    source_code,
-                    file_path
-                )
-                all_symbols.extend(symbols)
-
-            except ValueError as error:
-                parse_errors.append({
-                    "file_path": file_path,
-                    "error": str(error)
-                })
-
-        # Step 5: Divide source code into chunks
-        chunks = chunk_code(
-            code=source_code,
-            file_path=file_path,
-            language=language,
-            chunk_size=80,
-            overlap=10
-        )
-
-        all_chunks.extend(chunks)
-
-    # Step 6: Return complete repository information
     return {
         "repository_name": root.name,
-        "repository_path": str(root.resolve()),
+        "repository_path": str(root),
         "total_files": len(files),
         "files": files,
-        "total_symbols": len(all_symbols),
-        "symbols": all_symbols,
-        "total_chunks": len(all_chunks),
-        "chunks": all_chunks,
-        "parse_errors": parse_errors
+        "total_symbols": len(symbols),
+        "symbols": symbols,
+        "total_chunks": len(chunks),
+        "chunks": chunks,
+        "parse_errors": errors,
     }

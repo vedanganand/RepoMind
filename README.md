@@ -65,3 +65,40 @@ with the complete current chunk list after parsing. Each chunk needs `file_path`
 The backend switches to the fallback only when the primary model returns HTTP 429
 / `RESOURCE_EXHAUSTED`. Configure `GEMINI_API_KEY`, `GEMINI_MODEL`, and
 `GEMINI_FALLBACK_MODEL` in `.env`.
+
+
+## Python-only integration workflow (Phase 1)
+
+The backend now exposes `POST /api/repositories/upload` for ZIP ingestion.
+It extracts Python files safely, runs the backend Python AST ingestion pipeline,
+indexes AST-aware function/class chunks in FAISS, and returns a `repo_id`.
+
+Additional endpoints:
+- `GET /api/repositories` — list stored repositories
+- `GET /api/repositories/{repo_id}/files` — list Python files and parsed symbols
+- `GET /api/repositories/{repo_id}/graph` — file-level Python import graph
+- `POST /api/repositories/{repo_id}/impact` with `{"changed_file":"path/to/file.py"}` — file impact
+- `POST /api/questions/ask` — ask the indexed repository a question
+
+Run backend from the project root:
+`uvicorn backend.app.main:app --reload`
+
+Open `http://localhost:8000/docs`. Current ZIP upload limit is 50 MB compressed
+and 200 MB extracted; only `.py` files are extracted/indexed. This is an MVP
+integration and still needs authenticated GitHub ingestion, persistent repository
+metadata, background indexing, and full end-to-end runtime testing.
+
+
+## Phase 3 — React/FastAPI integration
+The ZIP upload flow now posts the archive directly to FastAPI. The backend
+performs Python-only parsing and FAISS indexing, and the frontend then loads
+file contents/symbols and dependency graph data using the returned backend
+repository ID. Change-impact requests are sent to the backend API. See
+`docs/phase3_frontend_backend_integration.md` for setup and current limitations.
+
+## Phase 4: storage and reliability
+
+Repository metadata is persisted in `storage/repomind.db`. The backend now supports listing repository status, checking index statistics, re-indexing a repository, and deleting its source and vector data. See `docs/phase4_storage_reliability.md` for details.
+## Phase 5 — testing and release readiness
+
+See [`docs/phase5_testing_release.md`](docs/phase5_testing_release.md) for test results, known limitations, and the local release checklist.

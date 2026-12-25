@@ -12,6 +12,10 @@ import {
   getApiErrorMessage,
   getRepositoryIndexStatus,
   indexRepositoryChunks,
+  uploadPythonRepository,
+  getRepositoryFiles,
+  getRepositoryGraph,
+  getRepositoryImpact,
 } from '../services/api';
 import {
   analyzeRepositoryFiles,
@@ -208,6 +212,46 @@ export function RepoProvider({ children }) {
     [syncRepositoryToBackend]
   );
 
+  const uploadRepositoryToBackend = useCallback(async (file, onProgress) => {
+    const uploaded = await uploadPythonRepository(file, onProgress);
+    const [fileData, graphData, indexStatus] = await Promise.all([
+      getRepositoryFiles(uploaded.repo_id),
+      getRepositoryGraph(uploaded.repo_id),
+      getRepositoryIndexStatus(uploaded.repo_id),
+    ]);
+    const files = (fileData.files || []).map((item) => ({
+      ...item,
+      symbols: item.symbols || [],
+      symbolCount: item.symbolCount ?? (item.symbols || []).length,
+    }));
+    const repo = {
+      id: uploaded.repo_id,
+      name: uploaded.repository_name || file.name.replace(/\\.zip$/i, ''),
+      sourceType: 'zip',
+      sourceUrl: file.name,
+      files,
+      totalFiles: uploaded.total_files || files.length,
+      totalSymbols: uploaded.total_symbols || (fileData.symbols || []).length,
+      totalChunks: uploaded.total_chunks || uploaded.indexed_chunks || 0,
+      chunks: [],
+      graph: graphData,
+      indexStatus: {
+        state: indexStatus.indexed ? 'indexed' : 'pending',
+        indexed: Boolean(indexStatus.indexed),
+        chunk_count: Number(indexStatus.chunk_count || uploaded.indexed_chunks || 0),
+        message: uploaded.message || 'Repository indexed in backend',
+      },
+    };
+    setRepositories((prev) => [repo, ...prev.filter((item) => item.id !== repo.id)]);
+    setActiveRepoId(repo.id);
+    setBackendHealth({ status: 'online', message: 'RepoMind API (healthy)' });
+    return repo;
+  }, []);
+
+  const analyzeRepositoryImpact = useCallback(async (repoId, changedFile) => {
+    return getRepositoryImpact(repoId, changedFile);
+  }, []);
+
   const loadDemoRepository = useCallback(async () => {
     const demoFiles = createDemoRepositoryFiles();
     const analyzed = analyzeRepositoryFiles({
@@ -331,6 +375,8 @@ export function RepoProvider({ children }) {
     syncRepositoryToBackend,
     syncingRepoIds,
     addRepository,
+    uploadRepositoryToBackend,
+    analyzeRepositoryImpact,
     loadDemoRepository,
     removeRepository,
     chatHistories,

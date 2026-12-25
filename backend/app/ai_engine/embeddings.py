@@ -3,14 +3,19 @@ from functools import lru_cache
 from typing import Any
 
 import numpy as np
-from sentence_transformers import SentenceTransformer
 
 from ..config import settings
 
 
 @lru_cache(maxsize=1)
-def get_embedding_model() -> SentenceTransformer:
+def get_embedding_model():
     """Load the configured model once per backend process."""
+    try:
+        from sentence_transformers import SentenceTransformer
+    except ImportError as exc:
+        raise RuntimeError(
+            "sentence-transformers is missing. Install backend requirements."
+        ) from exc
     return SentenceTransformer(settings.EMBEDDING_MODEL)
 
 
