@@ -7,11 +7,18 @@ import threading
 from pathlib import Path
 from typing import Any
 
-import faiss
 import numpy as np
 
 from ..config import settings
 from .embeddings import embed_chunks, embed_texts
+
+
+def _faiss():
+    try:
+        import faiss
+    except ImportError as exc:
+        raise RuntimeError("FAISS is missing. Install backend requirements.") from exc
+    return faiss
 
 # The MVP should run one Uvicorn worker while indexing. This lock is process-local.
 _LOCK = threading.RLock()
@@ -35,7 +42,7 @@ def _load(repo_id: str):
     metadata_file = folder / "chunks.json"
     if not index_file.exists() or not metadata_file.exists():
         return None, []
-    index = faiss.read_index(str(index_file))
+    index = _faiss().read_index(str(index_file))
     chunks = json.loads(metadata_file.read_text(encoding="utf-8"))
     if index.ntotal != len(chunks):
         raise RuntimeError("FAISS index and chunk metadata are out of sync")
@@ -46,7 +53,7 @@ def _save(repo_id: str, index, chunks: list[dict[str, Any]]) -> None:
     folder = _repo_folder(repo_id)
     index_tmp = folder / "index.faiss.tmp"
     metadata_tmp = folder / "chunks.json.tmp"
-    faiss.write_index(index, str(index_tmp))
+    _faiss().write_index(index, str(index_tmp))
     metadata_tmp.write_text(
         json.dumps(chunks, ensure_ascii=False, indent=2),
         encoding="utf-8",
@@ -88,7 +95,7 @@ def index_chunks(repo_id: str, chunks: list[dict[str, Any]]) -> int:
         raise RuntimeError("Embedding model returned an invalid vector matrix")
 
     with _LOCK:
-        index = faiss.IndexFlatIP(vectors.shape[1])
+        index = _faiss().IndexFlatIP(vectors.shape[1])
         index.add(np.ascontiguousarray(vectors, dtype=np.float32))
         _save(repo_id, index, clean)
     return len(clean)
@@ -120,7 +127,13 @@ def search_chunks(repo_id: str, query: str, top_k: int = 6) -> list[dict[str, An
 
 def delete_index(repo_id: str) -> None:
     with _LOCK:
-        folder = _repo_folder(repo_id)
+        safe_id = re.sub(r"[^A-Za-z0-9_.-]", "_", repo_id.strip())
+        if not safe_id or safe_id in {".", ".."}:
+            raise ValueError("Invalid repo_id")
+        root = Path(settings.VECTOR_INDEX_PATH).resolve()
+        folder = (root / safe_id).resolve()
+        if root not in folder.parents:
+            raise ValueError("Invalid repo_id")
         if folder.exists():
             shutil.rmtree(folder)
 

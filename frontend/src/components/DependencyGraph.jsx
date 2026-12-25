@@ -1,8 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useRepoContext } from '../context/RepoContext';
-import { analyzeImpact } from '../utils/repoAnalyzer';
+
 import { IconCode, IconSearch } from './Icons';
+import { getRepositoryImpact } from '../services/api';
 import ImpactAnalysis from './ImpactAnalysis';
 
 function computeLayeredLayout(nodes, edges) {
@@ -116,10 +117,30 @@ export default function DependencyGraph({ repo }) {
     [visibleNodes, visibleEdges]
   );
 
-  const impact = useMemo(
-    () => analyzeImpact(repo.graph, selectedFile),
-    [repo.graph, selectedFile]
-  );
+  const [impact, setImpact] = useState({
+    changed_file: selectedFile,
+    direct_dependents: [],
+    indirect_dependents: [],
+    all_affected_files: {},
+  });
+
+  useEffect(() => {
+    let active = true;
+    if (!selectedFile) return undefined;
+    getRepositoryImpact(repo.id, selectedFile)
+      .then((result) => { if (active) setImpact(result); })
+      .catch(() => {
+        if (active) {
+          setImpact({
+            changed_file: selectedFile,
+            direct_dependents: [],
+            indirect_dependents: [],
+            all_affected_files: {},
+          });
+        }
+      });
+    return () => { active = false; };
+  }, [repo.id, selectedFile]);
 
   const directSet = useMemo(
     () => new Set(impact.direct_dependents || []),

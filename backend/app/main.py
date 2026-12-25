@@ -3,11 +3,14 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .api.question_routes import router as question_router
+from .api.repository_routes import router as repository_router
+from .api.graph_routes import router as graph_router
+from .api.impact_routes import router as impact_router
 
 app = FastAPI(
     title="RepoMind API",
-    description="AI Codebase Intelligence Engine",
-    version="1.0.0",
+    description="Python-only AI Codebase Intelligence Engine",
+    version="1.1.0",
 )
 
 app.add_middleware(
@@ -18,7 +21,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(repository_router)
 app.include_router(question_router)
+app.include_router(graph_router)
+app.include_router(impact_router)
 
 
 @app.get("/")

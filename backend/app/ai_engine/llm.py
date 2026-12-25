@@ -2,9 +2,6 @@
 import logging
 from typing import Any
 
-from google import genai
-from google.genai import types
-
 from ..config import settings
 
 logger = logging.getLogger(__name__)
@@ -32,6 +29,8 @@ def _is_rate_limit_error(error: Exception) -> bool:
 def _generate_with_model(
     client: Any, model: str, system_prompt: str, user_prompt: str
 ) -> str:
+    from google.genai import types
+
     response = client.models.generate_content(
         model=model,
         contents=user_prompt,
@@ -51,6 +50,16 @@ def generate_answer(system_prompt: str, user_prompt: str) -> str:
         raise LLMConfigurationError(
             "GEMINI_API_KEY is missing. Add your Gemini API key to the project-root .env file."
         )
+
+    # Import the optional provider SDK only when a real Gemini request is made.
+    # This keeps ingestion, retrieval, and unit tests usable without API access.
+    try:
+        from google import genai
+    except ImportError as exc:
+        raise RuntimeError(
+            "Gemini SDK is missing. Install backend requirements with: "
+            "pip install -r backend/requirements.txt"
+        ) from exc
 
     primary_model = settings.GEMINI_MODEL
     fallback_model = settings.GEMINI_FALLBACK_MODEL

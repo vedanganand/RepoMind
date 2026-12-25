@@ -30,7 +30,7 @@ function parseGitHubInput(rawUrl) {
 
 export default function RepositoryUpload({ onSuccess }) {
   const navigate = useNavigate();
-  const { addRepository, loadDemoRepository } = useRepoContext();
+  const { addRepository, loadDemoRepository, uploadRepositoryToBackend } = useRepoContext();
 
   const [activeTab, setActiveTab] = useState('zip'); // 'zip' | 'github' | 'folder'
   const [repoNameOverride, setRepoNameOverride] = useState('');
@@ -78,20 +78,16 @@ export default function RepositoryUpload({ onSuccess }) {
     }
     setBusy(true);
     setErrorMsg('');
-    setProgressMsg(`Extracting ${file.name}...`);
+    setProgressMsg(`Uploading ${file.name} to the Python backend...`);
     try {
-      const rawFiles = await extractTextFilesFromZip(file, {
-        shouldIncludePath: shouldIncludeFilePath,
+      const repo = await uploadRepositoryToBackend(file, (percent) => {
+        setProgressMsg(`Uploading repository: ${percent}%`);
       });
-      const baseName = file.name.replace(/\.zip$/i, '');
-      await finalizeRepo({
-        name: baseName,
-        sourceType: 'zip',
-        sourceUrl: file.name,
-        rawFiles,
-      });
+      setProgressMsg(`Indexed ${repo.totalChunks} Python code chunks...`);
+      if (onSuccess) onSuccess(repo);
+      else navigate('/dashboard');
     } catch (err) {
-      setErrorMsg(err.message || 'Failed to parse ZIP archive.');
+      setErrorMsg(err.message || 'Failed to upload and index Python repository.');
       setProgressMsg('');
     } finally {
       setBusy(false);
@@ -337,8 +333,8 @@ export default function RepositoryUpload({ onSuccess }) {
             <h3>Drop your repository .zip file here</h3>
             <p>
               Or click to browse. RepoMind filters out <code>node_modules</code>,{' '}
-              <code>.git</code>, and build folders, extracts symbols &amp; dependencies,
-              and pushes chunks to the FAISS vector index.
+              <code>.git</code>, and build folders, uploads the archive to FastAPI, parses Python with AST,
+              and indexes chunks in the FAISS vector store.
             </p>
             <span className="btn btn-primary btn-sm">Choose .zip File</span>
           </div>
