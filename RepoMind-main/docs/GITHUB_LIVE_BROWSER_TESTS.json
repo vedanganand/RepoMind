@@ -1,0 +1,393 @@
+{
+  "config": {
+    "argv": [
+      "E:\\New Folder\\node.exe",
+      "D:\\RepoMind-main\\RepoMind-main\\frontend\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "--reporter=line,json"
+    ],
+    "configFile": "D:\\RepoMind-main\\RepoMind-main\\frontend\\playwright.config.js",
+    "rootDir": "D:/RepoMind-main/RepoMind-main/frontend/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "D:/RepoMind-main/RepoMind-main/frontend/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "D:/RepoMind-main/RepoMind-main/frontend/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 180000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "D:\\RepoMind-main\\RepoMind-main\\frontend\\test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "",
+        "testDir": "D:\\RepoMind-main\\RepoMind-main\\frontend\\e2e",
+        "snapshotDir": "D:\\RepoMind-main\\RepoMind-main\\frontend\\e2e",
+        "testIgnore": [],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 180000,
+        "use": {
+          "baseURL": "http://127.0.0.1:5173",
+          "channel": "msedge",
+          "headless": true,
+          "trace": "retain-on-failure",
+          "screenshot": "only-on-failure"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "webServer": [],
+        "__projectId": ""
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "line"
+      ],
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.66.1",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "release.spec.js",
+      "file": "release.spec.js",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "sample ZIP: upload, explorer, graph, chat configuration error, reindex, reload, delete",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 19179,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "text": ""
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-27T08:33:18.531Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "aab01f8421c2dc9eca4a-6f342fe48dc34c28f73e",
+          "file": "release.spec.js",
+          "line": 8,
+          "column": 1
+        },
+        {
+          "title": "GitHub job UI uses backend contract without browser GitHub requests",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1682,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-27T08:33:38.118Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "aab01f8421c2dc9eca4a-b0dd48c6db8a8705ef86",
+          "file": "release.spec.js",
+          "line": 62,
+          "column": 1
+        },
+        {
+          "title": "mobile upload and dashboard fit viewport",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1408,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-27T08:33:39.807Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "aab01f8421c2dc9eca4a-b531d60add5bcb027677",
+          "file": "release.spec.js",
+          "line": 83,
+          "column": 1
+        },
+        {
+          "title": "landing, upload and dashboard accessibility",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4350,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-27T08:33:41.221Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "aab01f8421c2dc9eca4a-e5171291bcd29183a1de",
+          "file": "release.spec.js",
+          "line": 92,
+          "column": 1
+        },
+        {
+          "title": "demo imports persisted sources and computes real impact",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3512,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-27T08:33:45.575Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "aab01f8421c2dc9eca4a-10a5b7d9a31c7d68ae4a",
+          "file": "release.spec.js",
+          "line": 100,
+          "column": 1
+        },
+        {
+          "title": "local folder ingestion handles a reachable dependency cycle",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1361,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-27T08:33:49.092Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "aab01f8421c2dc9eca4a-c48b05bab2a6d9d1dd12",
+          "file": "release.spec.js",
+          "line": 120,
+          "column": 1
+        },
+        {
+          "title": "live public GitHub URL completes a real archive job and opens graph",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 5041,
+                  "error": {
+                    "message": "Error: {\"code\":\"GITHUB_RATE_LIMIT\",\"message\":\"GitHub request limit reached. Wait for reset, configure an optional backend GITHUB_TOKEN, or upload a ZIP.\",\"retryable\":true,\"quota\":{\"x-ratelimit-limit\":\"60\",\"x-ratelimit-remaining\":\"0\",\"x-ratelimit-reset\":\"1798360473\",\"x-github-request-id\":\"F1CF:56B2B:DDB6886:15C84908:6B30CD71\"}}\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mnot\u001b[2m.\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: not \u001b[32m\"failed\"\u001b[39m",
+                    "stack": "Error: {\"code\":\"GITHUB_RATE_LIMIT\",\"message\":\"GitHub request limit reached. Wait for reset, configure an optional backend GITHUB_TOKEN, or upload a ZIP.\",\"retryable\":true,\"quota\":{\"x-ratelimit-limit\":\"60\",\"x-ratelimit-remaining\":\"0\",\"x-ratelimit-reset\":\"1798360473\",\"x-github-request-id\":\"F1CF:56B2B:DDB6886:15C84908:6B30CD71\"}}\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mnot\u001b[2m.\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: not \u001b[32m\"failed\"\u001b[39m\n    at D:\\RepoMind-main\\RepoMind-main\\frontend\\e2e\\release.spec.js:164:58",
+                    "location": {
+                      "file": "D:\\RepoMind-main\\RepoMind-main\\frontend\\e2e\\release.spec.js",
+                      "column": 58,
+                      "line": 164
+                    },
+                    "snippet": " \u001b[90m 162 |\u001b[39m       \u001b[36mfor\u001b[39m(\u001b[36mlet\u001b[39m i\u001b[33m=\u001b[39m\u001b[35m0\u001b[39m\u001b[33m;\u001b[39mi\u001b[33m<\u001b[39m\u001b[35m240\u001b[39m\u001b[33m;\u001b[39mi\u001b[33m++\u001b[39m){\n \u001b[90m 163 |\u001b[39m         \u001b[36mconst\u001b[39m job\u001b[33m=\u001b[39m\u001b[36mawait\u001b[39m (\u001b[36mawait\u001b[39m request\u001b[33m.\u001b[39mget(\u001b[32m`http://127.0.0.1:8000/api/jobs/${jobId}`\u001b[39m))\u001b[33m.\u001b[39mjson()\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 164 |\u001b[39m         expect(job\u001b[33m.\u001b[39mstatus\u001b[33m,\u001b[39m\u001b[33mJSON\u001b[39m\u001b[33m.\u001b[39mstringify(job\u001b[33m.\u001b[39merror))\u001b[33m.\u001b[39mnot\u001b[33m.\u001b[39mtoBe(\u001b[32m'failed'\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m     |\u001b[39m                                                          \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 165 |\u001b[39m         \u001b[36mif\u001b[39m(job\u001b[33m.\u001b[39mstatus\u001b[33m===\u001b[39m\u001b[32m'completed'\u001b[39m){repoId\u001b[33m=\u001b[39mjob\u001b[33m.\u001b[39mresult\u001b[33m.\u001b[39mrepo_id\u001b[33m;\u001b[39m\u001b[36mbreak\u001b[39m\u001b[33m;\u001b[39m}\n \u001b[90m 166 |\u001b[39m         \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mwaitForTimeout(\u001b[35m500\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 167 |\u001b[39m       }"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\RepoMind-main\\RepoMind-main\\frontend\\e2e\\release.spec.js",
+                        "column": 58,
+                        "line": 164
+                      },
+                      "message": "Error: {\"code\":\"GITHUB_RATE_LIMIT\",\"message\":\"GitHub request limit reached. Wait for reset, configure an optional backend GITHUB_TOKEN, or upload a ZIP.\",\"retryable\":true,\"quota\":{\"x-ratelimit-limit\":\"60\",\"x-ratelimit-remaining\":\"0\",\"x-ratelimit-reset\":\"1798360473\",\"x-github-request-id\":\"F1CF:56B2B:DDB6886:15C84908:6B30CD71\"}}\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mnot\u001b[2m.\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: not \u001b[32m\"failed\"\u001b[39m\n\n  162 |       for(let i=0;i<240;i++){\n  163 |         const job=await (await request.get(`http://127.0.0.1:8000/api/jobs/${jobId}`)).json();\n> 164 |         expect(job.status,JSON.stringify(job.error)).not.toBe('failed');\n      |                                                          ^\n  165 |         if(job.status==='completed'){repoId=job.result.repo_id;break;}\n  166 |         await page.waitForTimeout(500);\n  167 |       }\n    at D:\\RepoMind-main\\RepoMind-main\\frontend\\e2e\\release.spec.js:164:58"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-27T08:33:50.458Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "D:\\RepoMind-main\\RepoMind-main\\frontend\\test-results\\release-live-public-GitHub-e2eaa-archive-job-and-opens-graph\\test-failed-1.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "D:\\RepoMind-main\\RepoMind-main\\frontend\\test-results\\release-live-public-GitHub-e2eaa-archive-job-and-opens-graph\\error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\RepoMind-main\\RepoMind-main\\frontend\\test-results\\release-live-public-GitHub-e2eaa-archive-job-and-opens-graph\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\RepoMind-main\\RepoMind-main\\frontend\\e2e\\release.spec.js",
+                    "column": 58,
+                    "line": 164
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "aab01f8421c2dc9eca4a-d2ea576a23ac0601d3d6",
+          "file": "release.spec.js",
+          "line": 151,
+          "column": 3
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-27T08:33:17.537Z",
+    "duration": 39362.113,
+    "expected": 6,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}

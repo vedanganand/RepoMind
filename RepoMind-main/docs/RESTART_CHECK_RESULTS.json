@@ -1,0 +1,8 @@
+{
+  "status": "passed",
+  "separate_uvicorn_process_restart": true,
+  "metadata_survived": true,
+  "source_survived": true,
+  "vector_index_survived": true,
+  "audit_repository_deleted": true
+}

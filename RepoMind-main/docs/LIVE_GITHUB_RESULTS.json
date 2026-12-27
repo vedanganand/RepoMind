@@ -1,0 +1,22 @@
+{
+  "status": "PASS",
+  "url": "https://github.com/pallets/itsdangerous",
+  "authenticated": false,
+  "archive_bytes": 103998,
+  "files": 15,
+  "chunks": 146,
+  "graph_nodes": 15,
+  "graph_edges": 21,
+  "semantic_hits": 3,
+  "preview": {
+    "full_name": "pallets/itsdangerous",
+    "default_branch": "main",
+    "private": false,
+    "description": "Safely pass trusted data to untrusted environments and back.",
+    "branch": "main",
+    "commit": "672971d66a2ef9f85151e53283113f33d642dabd"
+  },
+  "quota": {
+    "x-github-request-id": "EFEB:7AC9D:2C80BC:6A0500:6B30CBB1"
+  }
+}
