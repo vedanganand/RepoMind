@@ -1,0 +1,9 @@
+{
+  "status": "PASS",
+  "initial_online": true,
+  "real_backend_stopped": true,
+  "offline_observed": true,
+  "backend_restarted": true,
+  "automatic_online_without_reload": true,
+  "services_left_running": true
+}

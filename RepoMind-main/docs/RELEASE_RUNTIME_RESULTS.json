@@ -1,0 +1,23 @@
+{
+  "mode": "real HTTP, SQLite, Sentence Transformers and FAISS; no Gemini generation",
+  "sample_upload_seconds": 0.4094,
+  "sample_indexed_chunks": 7,
+  "first_local_search_seconds_including_model_load": 25.9491,
+  "top_hit": {
+    "file_path": "greetings.py",
+    "symbol": "say_hello",
+    "start_line": 1,
+    "end_line": 2,
+    "score": 0.4687637686729431
+  },
+  "warm_search_seconds": [
+    0.0223,
+    0.0221,
+    0.0196
+  ],
+  "sqlite_integrity": "ok",
+  "fifty_chunk_upload_seconds": 0.867,
+  "concurrent_health_requests": 16,
+  "concurrent_health_max_seconds": 0.0064,
+  "status": "passed"
+}
