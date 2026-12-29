@@ -80,16 +80,13 @@ def answer_question(repo_id: str, question: str, top_k: int = 6) -> dict:
     )
     answer = generate_answer(SYSTEM_PROMPT, prompt)
 
-    # Remove source tags the model may have fabricated. The source list is generated
-    # separately from retrieved chunk metadata and is the authoritative citation data.
     allowed = {source["source_id"] for source in sources}
-    answer = re.sub(
-        r"\[(S\d+)\]",
-        lambda match: match.group(0) if match.group(1) in allowed else "",
-        answer,
-    ).strip()
-
-    return {"answer": answer, "sources": sources}
+    cited = set(re.findall(r"\[(S\d+)\]", answer))
+    # Removing a fabricated label leaves its unsupported claim intact. Reject
+    # the response instead, and do not present uncited retrieval hits as evidence.
+    if not cited or not cited.issubset(allowed):
+        return {"answer": "The generated answer did not contain valid repository citations. Please retry or inspect the source files directly.", "sources": []}
+    return {"answer": answer.strip(), "sources": [source for source in sources if source['source_id'] in cited]}
 
 
 __all__ = ["answer_question", "index_code_chunks", "LLMConfigurationError"]

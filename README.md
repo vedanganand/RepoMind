@@ -1,104 +1,63 @@
-# RepoMind – AI Codebase Intelligence Engine
+# RepoMind — AI Codebase Intelligence
 
-RepoMind is an AI-powered codebase intelligence platform designed to help developers ingest, explore, query, and analyze software repositories using semantic search, Retrieval-Augmented Generation (RAG), dependency graphing, and change-impact analysis.
+RepoMind currently supports **Python repositories**. Upload a ZIP, import a local folder, use the public GitHub acquisition flow, or explicitly load the bundled demo. All new imports are parsed and persisted by FastAPI, embedded with Sentence Transformers, and indexed with FAISS. React provides source exploration, repository questions, import graphs and file impact analysis.
 
-## Objectives
+**Release status:** see [the final release report](docs/FINAL_RELEASE_REPORT.md) for measured results and remaining gates. This checkout is a local single-user application; it is not approved for public or multi-user deployment. The requested `docs/PROGRESS.md` and `docs/IMPLEMENTATION_PLAN.md` were not present in the supplied checkout. The available plan is [integration_implementation_plan.md](docs/integration_implementation_plan.md).
 
-- **Automated Repository Ingestion:** Clone GitHub repositories or upload ZIP archives, scan project files, detect languages, and extract structured code metadata and semantic chunks.
-- **Codebase Q&A with RAG:** Generate vector embeddings for code chunks, index them in a vector store, and answer developer questions with grounded source citations.
-- **Structural Code Intelligence:** Build dependency and function-relationship graphs to visualize module interactions and evaluate the blast radius of proposed code changes.
-- **Unified Developer Experience:** Provide an interactive React dashboard for repository management, conversational code Q&A, dependency visualization, and impact inspection.
+## Setup
 
-## Technology Stack
+Run commands from the inner project directory containing `backend/`, `frontend/` and `sample_repositories/`.
 
-- **Backend:** Python, FastAPI, Pydantic
-- **AI & Retrieval:** Code embeddings, Vector Database, Semantic Search, RAG Pipeline, LLM Integration
-- **Code Intelligence:** AST Parsing, Dependency Extraction, Graph Modeling, Change-Impact Analysis
-- **Frontend:** React, React Router, Axios, Vite
+1. Create a Python virtual environment and install `python -m pip install -r backend/requirements.txt`. Tests also require `httpx`: `python -m pip install httpx`.
+2. Copy `.env.example` to `.env`. For answers, set `GEMINI_API_KEY` and `GEMINI_MODEL` to a model enabled for your account. Optionally set `GEMINI_FALLBACK_MODEL`. There are no assumed model IDs. Embedding, browsing, graph and impact work without a Gemini key.
+3. Start one backend worker: `python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000`.
+4. In `frontend/`, use Node 24 (the audited version) and run `npm ci`, then `npm run dev`. Open `http://localhost:5173`.
+5. Vite reads its own directory: put an optional API override in `frontend/.env.local`, for example `VITE_API_URL=http://localhost:8000`. The root `.env` configures Python, not Vite.
 
-## Team & Module Responsibilities
+The embedding model downloads on first use and is cached. This audit used `HF_HOME=<project>/storage/model_cache`; use that same value to reuse its download. `HF_HUB_OFFLINE=1` works after the complete download. `EMBEDDING_CPU_THREADS=2` bounds CPU contention. SQLite, sources and vector generations are stored under `storage/`; back up that directory together. Old indexes without a generation manifest must be re-indexed.
 
-| Team Member | Module | Core Responsibilities | Primary Paths |
-| --- | --- | --- | --- |
-| **Manthan Rohira** | Repository Processing | GitHub/ZIP ingestion, file scanning, language detection, code parsing, code chunking, metadata extraction | `backend/app/repository_processing/` |
-| **Sudhanshu Pandey** | AI Engine | Code embeddings, vector database management, semantic search, RAG pipeline, LLM answer generation | `backend/app/ai_engine/` |
-| **Darsh Jaiswal** | Code Intelligence | Dependency extraction, function relationship mapping, graph construction, change-impact analysis | `backend/app/code_intelligence/` |
-| **Vedang Anand** | Frontend & Integration | User interface, React + Vite frontend, API integration, dashboard, deployment | `frontend/`, `backend/app/api/` |
+## Verification
 
-## Project Structure
+From the project root:
 
-- `backend/` – FastAPI backend organized by domain modules (`repository_processing`, `ai_engine`, `code_intelligence`, `api`, `models`, `services`, `utils`) and unit tests (`tests/`).
-- `frontend/` – Vite + React single-page application (`src/pages`, `src/components`, `src/services`, `src/styles`).
-- `storage/` – Local storage directories for ingested repositories and generated vector indices.
-- `sample_repositories/` – Sample codebases for local testing and demonstrations.
-- `docs/` – Architecture notes, API documentation, and project planning documents.
+```text
+python -m pytest -q backend/tests
+python -m compileall -q backend
+python -m pip check
+```
 
-## Configuration
+From `frontend/`:
 
-Copy `.env.example` to `.env` and fill in your environment-specific values before running services.
+```text
+npm test
+npm run build
+npm audit
+npm run preview -- --host 127.0.0.1 --port 5173 --strictPort
+```
 
+With the API and preview running on ports 8000 and 5173, run `npm run test:e2e` in another frontend terminal. The checked-in Playwright configuration uses installed Microsoft Edge. Its missing-key scenario expects Gemini to be unconfigured; it verifies the real 503 error path. It does not verify live answers. GitHub acquisition uses explicit test fixtures, with real backend ingestion.
 
-## AI / RAG setup (Member 2)
+For real semantic retrieval and a small responsiveness measurement, run `python -m backend.tests.live_release_check` from the project root with the same model-cache configuration as the API. It creates and deletes only its own test repositories and writes `docs/RELEASE_RUNTIME_RESULTS.json`.
 
-The AI engine uses Sentence Transformers (`all-MiniLM-L6-v2`) for local code embeddings,
-FAISS for persistent per-repository semantic search, and the Google Gemini API
-for answer generation. See `backend/app/ai_engine/README.md` for the integration contract,
-API examples, and limitations.
+## Current scope and limits
 
-1. Copy `.env.example` to `.env` in the repository root.
-2. Set `GEMINI_API_KEY` in `.env`; never commit the real key.
-3. Install dependencies with `pip install -r requirements.txt`.
-4. Start the API with `uvicorn backend.app.main:app --reload`.
-5. Open `http://localhost:8000/docs`.
+- ZIP limits: 50 MiB compressed, 200 MiB declared uncompressed, 5,000 entries. Only Python files are extracted. The scanner ignores generated directories and files larger than 1 MiB.
+- GitHub acquisition uses a backend archive job with optional backend-only GITHUB_TOKEN. The former 120-file browser cap is removed; archive/scanner limits still apply.
+- Graphs represent static internal imports, including isolated source files. They do not resolve dynamic imports or complete runtime function-call relationships.
+- Citation labels are validated against retrieved chunks. That does not establish semantic correctness of every generated claim.
+- No login, per-repository ownership checks, background job queue, distributed lifecycle locking or deployment automation is implemented.
+- Backend dependencies are not fully locked. See the report for the environment actually tested.
 
-The ingestion/parser integration should call `index_code_chunks(repo_id, parsed_chunks)`
-with the complete current chunk list after parsing. Each chunk needs `file_path`, `code`,
-`start_line`, and `end_line`; `language`, `symbol`, and `symbol_type` improve retrieval.
+See [API contracts](docs/api_documentation.md) and [architecture](docs/architecture.md).
 
+## Windows launcher
 
-### Gemini primary model and automatic fallback
+Double-click `SETUP.bat`, then `START_REPOMIND.bat`. See [Windows setup](docs/WINDOWS_SETUP.md), [free-tier configuration](docs/FREE_TIER_CONFIGURATION.md), [troubleshooting](docs/TROUBLESHOOTING.md), and [current system test](docs/FINAL_SYSTEM_TEST.md). Save credentials in the local root `.env`, never in chat.
 
-- Primary: `gemini-4-hydrogen`
-- Rate-limit fallback: `gemini-3.8-flash`
-- Optional lighter fallback: set `GEMINI_FALLBACK_MODEL=gemini-3.5-flash-lite`
+## GitHub imports
 
-The backend switches to the fallback only when the primary model returns HTTP 429
-/ `RESOURCE_EXHAUSTED`. Configure `GEMINI_API_KEY`, `GEMINI_MODEL`, and
-`GEMINI_FALLBACK_MODEL` in `.env`.
+GitHub URLs now use backend archive jobs rather than browser file downloads. See [GitHub integration results](docs/GITHUB_INTEGRATION_FIX.md) and [network troubleshooting](docs/NETWORK_TROUBLESHOOTING.md). Public access works when GitHub quota/access permit it. Optional GITHUB_TOKEN belongs only in the root .env. Default frontend requests use the Vite /api proxy; leave VITE_API_URL unset for this setup.
 
+## API connectivity repair
 
-## Python-only integration workflow (Phase 1)
-
-The backend now exposes `POST /api/repositories/upload` for ZIP ingestion.
-It extracts Python files safely, runs the backend Python AST ingestion pipeline,
-indexes AST-aware function/class chunks in FAISS, and returns a `repo_id`.
-
-Additional endpoints:
-- `GET /api/repositories` — list stored repositories
-- `GET /api/repositories/{repo_id}/files` — list Python files and parsed symbols
-- `GET /api/repositories/{repo_id}/graph` — file-level Python import graph
-- `POST /api/repositories/{repo_id}/impact` with `{"changed_file":"path/to/file.py"}` — file impact
-- `POST /api/questions/ask` — ask the indexed repository a question
-
-Run backend from the project root:
-`uvicorn backend.app.main:app --reload`
-
-Open `http://localhost:8000/docs`. Current ZIP upload limit is 50 MB compressed
-and 200 MB extracted; only `.py` files are extracted/indexed. This is an MVP
-integration and still needs authenticated GitHub ingestion, persistent repository
-metadata, background indexing, and full end-to-end runtime testing.
-
-
-## Phase 3 — React/FastAPI integration
-The ZIP upload flow now posts the archive directly to FastAPI. The backend
-performs Python-only parsing and FAISS indexing, and the frontend then loads
-file contents/symbols and dependency graph data using the returned backend
-repository ID. Change-impact requests are sent to the backend API. See
-`docs/phase3_frontend_backend_integration.md` for setup and current limitations.
-
-## Phase 4: storage and reliability
-
-Repository metadata is persisted in `storage/repomind.db`. The backend now supports listing repository status, checking index statistics, re-indexing a repository, and deleting its source and vector data. See `docs/phase4_storage_reliability.md` for details.
-## Phase 5 — testing and release readiness
-
-See [`docs/phase5_testing_release.md`](docs/phase5_testing_release.md) for test results, known limitations, and the local release checklist.
+See [API Offline repair](docs/API_OFFLINE_FIX.md) for verified startup, health/proxy checks and automatic reconnection. Basic liveness is separate from optional AI/storage readiness. The launcher can reuse a verified existing frontend while starting the missing backend.

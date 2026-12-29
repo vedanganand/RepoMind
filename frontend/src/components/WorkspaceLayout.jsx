@@ -7,11 +7,15 @@ import Sidebar from './Sidebar';
 export function EmptyRepoPrompt({ title, description }) {
   const { loadDemoRepository } = useRepoContext();
   const [loadingDemo, setLoadingDemo] = useState(false);
+  const [demoError, setDemoError] = useState('');
 
   const handleDemo = async () => {
     setLoadingDemo(true);
+    setDemoError('');
     try {
       await loadDemoRepository();
+    } catch (error) {
+      setDemoError(error.message || 'Demo import failed. Check backend connectivity.');
     } finally {
       setLoadingDemo(false);
     }
@@ -42,6 +46,7 @@ export function EmptyRepoPrompt({ title, description }) {
           <span>{loadingDemo ? 'Loading Demo...' : 'Load Demo Codebase'}</span>
         </button>
       </div>
+      {demoError && <p role="alert">{demoError}</p>}
     </div>
   );
 }

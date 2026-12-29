@@ -10,3 +10,4 @@ numpy
 google-genai>=2.34.0
 networkx
 pytest
+httpx

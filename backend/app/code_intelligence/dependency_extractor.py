@@ -1,21 +1,14 @@
 
 import ast
 from pathlib import Path
+from ..repository_processing.file_scanner import scan_repository
 
 
 def get_python_files(project_root):
     """Find all Python files inside a project."""
     root = Path(project_root).resolve()
 
-    ignored_dirs = {
-        ".git", ".venv", "venv", "__pycache__",
-        "node_modules", "site-packages"
-    }
-
-    return [
-        path for path in root.rglob("*.py")
-        if not any(part in ignored_dirs for part in path.parts)
-    ]
+    return [root / item['file_path'] for item in scan_repository(root)]
 
 
 def extract_imports(file_path):
@@ -42,6 +35,7 @@ def extract_imports(file_path):
         elif isinstance(node, ast.ImportFrom):
             imports.append({
                 "module": node.module or "",
+                "names": [alias.name for alias in node.names],
                 "level": node.level,
                 "line": node.lineno,
                 "type": "from_import"
@@ -102,6 +96,9 @@ def extract_project_dependencies(project_root):
 
                 if base_parts:
                     candidates.append(".".join(base_parts))
+                for name in item["names"]:
+                    if name != "*":
+                        candidates.append(".".join([*base_parts, name]))
 
             for candidate in candidates:
                 target_file = module_map.get(candidate)

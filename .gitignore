@@ -45,6 +45,10 @@ storage/repositories/*
 !storage/repositories/.gitkeep
 storage/vector_index/*
 !storage/vector_index/.gitkeep
+storage/model_cache/
+storage/*.db*
+frontend/test-results/
+frontend/playwright-report/
 
 # IDE & OS Files
 .vscode/
@@ -54,3 +58,9 @@ storage/vector_index/*
 *~
 .DS_Store
 Thumbs.db
+
+# Local instance control token
+storage/local-processes.json
+storage/gemini-status.json
+
+logs/

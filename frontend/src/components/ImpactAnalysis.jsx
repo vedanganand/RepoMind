@@ -28,7 +28,7 @@ export default function ImpactAnalysis({
       <div className="impact-header">
         <div className="impact-title-row">
           <IconImpact size={17} />
-          <h3>Change-Impact Analysis</h3>
+          <h2>Change-Impact Analysis</h2>
         </div>
         <p className="muted-text">
           Select a module to compute its downstream blast radius across the dependency graph.

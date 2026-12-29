@@ -57,7 +57,7 @@ export default function Dashboard() {
           <span className="metric-hint">Filtered &amp; language-tagged</span>
         </div>
         <div className="metric-card">
-          <span className="metric-label">Functions &amp; Classes</span>
+          <span className="metric-label">Parsed Symbols</span>
           <strong className="metric-value">{totalSymbols}</strong>
           <span className="metric-hint">Extracted for Code Explorer</span>
         </div>
@@ -90,7 +90,7 @@ export default function Dashboard() {
                 <div className="repo-card-header">
                   <div>
                     <div className="repo-card-title-row">
-                      <h3>{repo.name}</h3>
+                      <h2>{repo.name}</h2>
                       {isActive && <span className="pill-active">Active</span>}
                       <span className="pill-source">
                         {repo.sourceType === 'github' && <IconGitHub size={12} />}

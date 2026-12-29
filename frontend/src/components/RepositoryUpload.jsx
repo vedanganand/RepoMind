@@ -7,30 +7,12 @@ import {
   slugifyRepoId,
 } from '../utils/repoAnalyzer';
 import { extractTextFilesFromZip } from '../utils/zipParser';
+import { getApiErrorMessage, getGitHubHealth } from '../services/api';
 import { IconFolder, IconGitHub, IconSparkles, IconUpload } from './Icons';
-
-function parseGitHubInput(rawUrl) {
-  const trimmed = rawUrl.trim().replace(/\.git$/, '').replace(/\/+$/, '');
-  const fullMatch = trimmed.match(
-    /^https?:\/\/github\.com\/([^/]+)\/([^/]+)(?:\/tree\/([^/]+))?/i
-  );
-  if (fullMatch) {
-    return {
-      owner: fullMatch[1],
-      repo: fullMatch[2],
-      branch: fullMatch[3] || '',
-    };
-  }
-  const shortMatch = trimmed.match(/^([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)$/);
-  if (shortMatch) {
-    return { owner: shortMatch[1], repo: shortMatch[2], branch: '' };
-  }
-  return null;
-}
 
 export default function RepositoryUpload({ onSuccess }) {
   const navigate = useNavigate();
-  const { addRepository, loadDemoRepository, uploadRepositoryToBackend } = useRepoContext();
+  const { addRepository, loadDemoRepository, uploadRepositoryToBackend, importGitHubToBackend } = useRepoContext();
 
   const [activeTab, setActiveTab] = useState('zip'); // 'zip' | 'github' | 'folder'
   const [repoNameOverride, setRepoNameOverride] = useState('');
@@ -43,6 +25,10 @@ export default function RepositoryUpload({ onSuccess }) {
 
   const zipInputRef = useRef(null);
   const folderInputRef = useRef(null);
+  const githubController = useRef(null);
+  const githubBusy = useRef(false);
+  const [githubPreview, setGithubPreview] = useState(null);
+  const [githubStatus, setGithubStatus] = useState(null);
 
   const finalizeRepo = async ({ name, sourceType, sourceUrl, rawFiles }) => {
     if (!rawFiles.length) {
@@ -52,26 +38,25 @@ export default function RepositoryUpload({ onSuccess }) {
     }
     setProgressMsg(`Analyzing ${rawFiles.length} files, symbols & dependency graph...`);
     const finalName = repoNameOverride.trim() || name;
-    const analyzed = analyzeRepositoryFiles({
-      repoId: slugifyRepoId(finalName),
+    const analyzed = {
       name: finalName,
       sourceType,
       sourceUrl,
-      rawFiles,
-    });
-    setProgressMsg(`Syncing ${analyzed.totalChunks} chunks to FastAPI FAISS index...`);
-    await addRepository(analyzed, { autoSync: true });
+      files: rawFiles,
+    };
+    setProgressMsg('Parsing Python and indexing with FastAPI...');
+    const imported = await addRepository(analyzed, { autoSync: true });
     setRepoNameOverride('');
     setProgressMsg('');
     if (onSuccess) {
-      onSuccess(analyzed);
+      onSuccess(imported);
     } else {
       navigate('/dashboard');
     }
   };
 
   const handleZipFile = async (file) => {
-    if (!file) return;
+    if (!file || busy) return;
     if (!file.name.toLowerCase().endsWith('.zip')) {
       setErrorMsg('Please select a valid .zip archive.');
       return;
@@ -129,99 +114,23 @@ export default function RepositoryUpload({ onSuccess }) {
     }
   };
 
-  const handleGitHubSubmit = async (e) => {
-    e.preventDefault();
-    const parsed = parseGitHubInput(githubUrl);
-    if (!parsed) {
-      setErrorMsg(
-        'Enter a valid GitHub URL (e.g. https://github.com/fastapi/fastapi or owner/repo).'
-      );
-      return;
-    }
-
-    setBusy(true);
-    setErrorMsg('');
-    setProgressMsg(`Connecting to GitHub repository ${parsed.owner}/${parsed.repo}...`);
-
+  const handleGitHubSubmit = async (event) => {
+    event.preventDefault();
+    if (githubBusy.current) return;
+    githubBusy.current=true;
+    setBusy(true); setErrorMsg(''); setGithubPreview(null);
+    setProgressMsg('Connecting to backend GitHub importer...');
+    const controller=new AbortController(); githubController.current=controller;
     try {
-      let targetBranch = githubBranch.trim() || parsed.branch;
-      if (!targetBranch) {
-        const metaRes = await fetch(
-          `https://api.github.com/repos/${parsed.owner}/${parsed.repo}`
-        );
-        if (!metaRes.ok) {
-          throw new Error(
-            metaRes.status === 404
-              ? 'GitHub repository not found or is private.'
-              : `GitHub API returned status ${metaRes.status}.`
-          );
-        }
-        const meta = await metaRes.json();
-        targetBranch = meta.default_branch || 'main';
-      }
-
-      setProgressMsg(`Fetching file tree on branch "${targetBranch}"...`);
-      const treeRes = await fetch(
-        `https://api.github.com/repos/${parsed.owner}/${parsed.repo}/git/trees/${encodeURIComponent(
-          targetBranch
-        )}?recursive=1`
-      );
-      if (!treeRes.ok) {
-        throw new Error(
-          `Could not fetch repository tree (HTTP ${treeRes.status}). Check branch name or GitHub API rate limits.`
-        );
-      }
-
-      const treeData = await treeRes.json();
-      const blobs = (treeData.tree || [])
-        .filter(
-          (item) =>
-            item.type === 'blob' &&
-            (item.size || 0) <= 512 * 1024 &&
-            shouldIncludeFilePath(item.path)
-        )
-        .slice(0, 120);
-
-      if (!blobs.length) {
-        throw new Error('No supported source code files found in this repository.');
-      }
-
-      const rawFiles = [];
-      const batchSize = 8;
-      for (let i = 0; i < blobs.length; i += batchSize) {
-        const batch = blobs.slice(i, i + batchSize);
-        setProgressMsg(
-          `Downloading source files (${Math.min(i + batch.length, blobs.length)}/${
-            blobs.length
-          })...`
-        );
-        const results = await Promise.all(
-          batch.map(async (item) => {
-            const rawUrl = `https://raw.githubusercontent.com/${parsed.owner}/${parsed.repo}/${encodeURIComponent(
-              targetBranch
-            )}/${item.path}`;
-            const res = await fetch(rawUrl);
-            if (!res.ok) return null;
-            const content = await res.text();
-            return { path: item.path, content, size: item.size || content.length };
-          })
-        );
-        results.forEach((r) => {
-          if (r) rawFiles.push(r);
-        });
-      }
-
-      await finalizeRepo({
-        name: `${parsed.owner}-${parsed.repo}`,
-        sourceType: 'github',
-        sourceUrl: `https://github.com/${parsed.owner}/${parsed.repo}`,
-        rawFiles,
+      const repo=await importGitHubToBackend(githubUrl.trim(), githubBranch.trim(), {
+        signal:controller.signal,
+        onProgress:job=>{setProgressMsg(job.stage); if(job.preview) setGithubPreview(job.preview);},
       });
-    } catch (err) {
-      setErrorMsg(err.message || 'Failed to import GitHub repository.');
-      setProgressMsg('');
-    } finally {
-      setBusy(false);
+      if(onSuccess) onSuccess(repo); else navigate('/dashboard');
+    } catch(error) {setErrorMsg(getApiErrorMessage(error, 'GitHub import failed. Upload a ZIP as an alternative.'));}
+    finally {
+      githubBusy.current=false; setBusy(false); setProgressMsg(''); githubController.current=null;
+      getGitHubHealth().then(setGithubStatus).catch(()=>{});
     }
   };
 
@@ -264,6 +173,7 @@ export default function RepositoryUpload({ onSuccess }) {
           className={`upload-tab ${activeTab === 'github' ? 'active' : ''}`}
           onClick={() => {
             setActiveTab('github');
+            getGitHubHealth().then(setGithubStatus).catch(()=>{});
             setErrorMsg('');
           }}
         >
@@ -284,7 +194,7 @@ export default function RepositoryUpload({ onSuccess }) {
       </div>
 
       <div className="upload-card">
-        <div className="form-group">
+        {activeTab === 'folder' && <div className="form-group">
           <label className="form-label" htmlFor="repo-name-override">
             Repository ID / Display Name (optional)
           </label>
@@ -297,7 +207,7 @@ export default function RepositoryUpload({ onSuccess }) {
             onChange={(e) => setRepoNameOverride(e.target.value)}
             disabled={busy}
           />
-        </div>
+        </div>}
 
         {activeTab === 'zip' && (
           <div
@@ -317,7 +227,10 @@ export default function RepositoryUpload({ onSuccess }) {
             role="button"
             tabIndex={0}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') zipInputRef.current?.click();
+              if (!busy && (e.key === 'Enter' || e.key === ' ')) {
+                e.preventDefault();
+                zipInputRef.current?.click();
+              }
             }}
           >
             <input
@@ -330,7 +243,7 @@ export default function RepositoryUpload({ onSuccess }) {
             <div className="dropzone-icon">
               <IconUpload size={28} />
             </div>
-            <h3>Drop your repository .zip file here</h3>
+            <h2>Drop your repository .zip file here</h2>
             <p>
               Or click to browse. RepoMind filters out <code>node_modules</code>,{' '}
               <code>.git</code>, and build folders, uploads the archive to FastAPI, parses Python with AST,
@@ -374,13 +287,17 @@ export default function RepositoryUpload({ onSuccess }) {
               </div>
             </div>
             <p className="muted-text">
-              Fetches the repository file tree via GitHub REST API (up to 120 source files),
-              builds the dependency graph, and indexes chunks into FastAPI.
+              FastAPI downloads one GitHub archive, parses Python locally, and indexes it in FAISS. Public access is supported without a token when GitHub permits it. ZIP upload is always available.
             </p>
+            {githubStatus && <p role="status">GitHub authentication: {githubStatus.configured ? 'backend token configured' : 'public unauthenticated'}. Last quota remaining: {githubStatus.quota?.['x-ratelimit-remaining'] ?? 'not verified'}.{(githubStatus.retry_until || githubStatus.quota?.['x-ratelimit-reset']) && <span> Reset: {new Date(Number(githubStatus.retry_until || githubStatus.quota['x-ratelimit-reset']) * 1000).toLocaleString()}.</span>}</p>}
+            {githubPreview && <p role="status">{githubPreview.full_name} — default branch: {githubPreview.default_branch}; selected branch: {githubPreview.branch}</p>}
             <button type="submit" className="btn btn-primary" disabled={busy}>
               <IconGitHub size={16} />
               <span>{busy ? 'Importing...' : 'Connect & Analyze Repository'}</span>
             </button>
+            {busy && <button type="button" className="btn btn-secondary" onClick={()=>githubController.current?.abort()}>Cancel import</button>}
+            {!busy && errorMsg && <button type="submit" className="btn btn-secondary">Retry import</button>}
+            <button type="button" className="btn btn-ghost" disabled={busy} onClick={()=>setActiveTab('zip')}>Upload ZIP instead</button>
           </form>
         )}
 
@@ -406,7 +323,7 @@ export default function RepositoryUpload({ onSuccess }) {
             <div className="dropzone-icon">
               <IconFolder size={28} />
             </div>
-            <h3>Select a local project folder</h3>
+            <h2>Select a local project folder</h2>
             <p>
               Great for quickly testing local directories such as{' '}
               <code>sample_repositories/python_demo</code> without zipping first.
@@ -416,14 +333,14 @@ export default function RepositoryUpload({ onSuccess }) {
         )}
 
         {progressMsg && (
-          <div className="inline-banner banner-info">
+          <div className="inline-banner banner-info" role="status">
             <span className="spinner-sm" />
             <span>{progressMsg}</span>
           </div>
         )}
 
         {errorMsg && (
-          <div className="inline-banner banner-error">
+          <div className="inline-banner banner-error" role="alert">
             <span>{errorMsg}</span>
           </div>
         )}

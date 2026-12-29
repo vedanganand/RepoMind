@@ -1,27 +1,11 @@
-# RepoMind Phase 4 — Storage and reliability
+# Phase 4 — storage and reliability
 
-## Delivered
+Current audit evidence is in [FINAL_RELEASE_REPORT.md](FINAL_RELEASE_REPORT.md).
 
-- Added SQLite metadata at `storage/repomind.db` (WAL mode) for repository identity, status, source path, file/symbol/chunk counts, parse errors, and timestamps.
-- Repository listing now reads persistent metadata and backfills folders created by earlier phases as `needs_reindex`.
-- ZIP ingestion persists a `ready` repository record after indexing succeeds.
-- Added index status, re-index, and delete endpoints.
-- Re-index replaces the existing per-repository FAISS index instead of appending duplicate vectors.
-- Delete removes the repository source folder, vector index, and SQLite metadata.
-- Tightened repository ID validation and fixed vector-index deletion so it does not recreate the folder being deleted.
-- Exposed frontend API helpers for re-index and delete.
+SQLite stores repository identity, status, source path, file/symbol/chunk counts, parse-error count, source digest and timestamps. WAL is enabled; transactions and connections are closed explicitly. Older schemas gain the source-digest column on initialization.
 
-## API additions
+Each vector update writes immutable FAISS/chunk files and atomically replaces one generation manifest. Readers use that committed pair. An interrupted commit keeps the previous pair; legacy indexes lacking model metadata require re-indexing. Source changes and embedding-model changes invalidate index readiness. Re-index replaces vectors rather than appending them. Per-repository process-local locks serialize re-index and delete.
 
-- `GET /api/repositories/{repo_id}/index-status`
-- `POST /api/repositories/{repo_id}/reindex`
-- `DELETE /api/repositories/{repo_id}`
+Delete removes source, vector generation and database record. Failed uploads clean up their owned data. Frontend Sync and Delete now invoke these backend operations, and repositories are restored from the server even without local browser storage.
 
-Existing endpoints remain compatible. SQLite is initialized automatically when the repository router loads.
-
-## Reliability notes
-
-- SQLite uses parameterized queries and WAL mode.
-- FAISS writes use temporary files followed by atomic file replacement. The index and JSON metadata are still two separate replacements, protected by a process-local lock; run a single Uvicorn worker while indexing.
-- Repository files and vector indexes remain on local disk. Back up `storage/` to preserve the local installation.
-- This phase does not add authentication, multi-worker distributed locking, background jobs, or cloud storage.
+This is a single-worker local design. There is no distributed lock, durable job queue, cross-storage crash transaction, authentication or ownership authorization. Atomic manifest replacement does not imply power-loss durability. Back up `storage/` as a unit; run one Uvicorn worker.
