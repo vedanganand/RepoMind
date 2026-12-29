@@ -18,7 +18,7 @@ class Settings(BaseSettings):
     GEMINI_API_KEY: str = ""
     GEMINI_MODEL: str = ""
     GEMINI_FALLBACK_MODEL: str = ""
-    GEMINI_FREE_TIER_ONLY: bool = True
+    GEMINI_FREE_TIER_ONLY: bool = False
     GITHUB_TOKEN: str = ''
     LLM_TIMEOUT: int = Field(default=60, ge=1, le=120)
     LLM_MAX_OUTPUT_TOKENS: int = Field(default=1024, ge=64, le=4096)
