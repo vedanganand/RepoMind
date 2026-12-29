@@ -20,8 +20,16 @@ class PythonParser(BaseParser):
 
         lines = source_code.splitlines()
         results = []
+        parents = {child: parent for parent in ast.walk(tree) for child in ast.iter_child_nodes(parent)}
 
         for node in ast.walk(tree):
+            scope = []
+            parent = parents.get(node)
+            while parent is not None:
+                if isinstance(parent, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                    scope.append(parent.name)
+                parent = parents.get(parent)
+            qualified_name = '.'.join([*reversed(scope), getattr(node, 'name', None) or 'import'])
 
             # Extract functions and methods
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
@@ -36,6 +44,10 @@ class PythonParser(BaseParser):
                     "file_path": file_path,
                     "language": "python",
                     "symbol": node.name,
+                    "name": node.name,
+                    "qualified_name": qualified_name,
+                    "is_async": isinstance(node, ast.AsyncFunctionDef),
+                    "arguments": [argument.arg for argument in [*node.args.posonlyargs, *node.args.args, *node.args.kwonlyargs]],
                     "symbol_type": "function",
                     "code": "\n".join(
                         lines[start_line - 1:end_line]
@@ -58,6 +70,8 @@ class PythonParser(BaseParser):
                     "language": "python",
                     "symbol": node.name,
                     "symbol_type": "class",
+                    "name": node.name,
+                    "qualified_name": qualified_name,
                     "code": "\n".join(
                         lines[start_line - 1:end_line]
                     ),
@@ -76,6 +90,8 @@ class PythonParser(BaseParser):
                     "language": "python",
                     "symbol": "import",
                     "symbol_type": "import",
+                    "name": "import",
+                    "qualified_name": "import",
                     "code": "\n".join(
                         lines[start_line - 1:end_line]
                     ),

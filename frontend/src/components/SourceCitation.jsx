@@ -35,8 +35,8 @@ export default function SourceCitation({ sources = [], repoId }) {
               <span className="citation-badge">{source.source_id}</span>
               <span className="citation-symbol">{source.symbol || 'module'}</span>
               {typeof source.score === 'number' && source.score > 0 && (
-                <span className="citation-score">
-                  {Math.round(source.score * 100)}%
+                <span className="citation-score" title="Cosine similarity, not confidence">
+                  {source.score.toFixed(2)} similarity
                 </span>
               )}
             </div>

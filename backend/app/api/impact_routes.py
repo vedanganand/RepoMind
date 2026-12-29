@@ -2,7 +2,7 @@
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from .repository_routes import REPOSITORY_ROOT
+from .repository_routes import _get_repo_dir, _source_root
 from ..code_intelligence.dependency_extractor import extract_project_dependencies
 from ..code_intelligence.graph_builder import build_dependency_graph
 from ..code_intelligence.impact_analyzer import analyze_impact
@@ -16,11 +16,10 @@ class ImpactRequest(BaseModel):
 
 @router.post("/{repo_id}/impact")
 def repository_impact(repo_id: str, payload: ImpactRequest):
-    root = (REPOSITORY_ROOT / repo_id).resolve()
-    if REPOSITORY_ROOT.resolve() not in root.parents or not root.is_dir():
-        raise HTTPException(status_code=404, detail="Repository not found")
-    children = list(root.iterdir())
-    source_root = children[0] if len(children) == 1 and children[0].is_dir() else root
+    source_root = _source_root(_get_repo_dir(repo_id))
+    changed_path = (source_root / payload.changed_file).resolve()
+    if source_root.resolve() not in changed_path.parents or not changed_path.is_file():
+        raise HTTPException(status_code=404, detail="Python source file not found")
     dependencies = extract_project_dependencies(source_root)
     graph = build_dependency_graph(dependencies)
     return analyze_impact(graph, payload.changed_file)

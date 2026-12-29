@@ -16,7 +16,13 @@ import {
   getRepositoryFiles,
   getRepositoryGraph,
   getRepositoryImpact,
+  reindexBackendRepository,
+  deleteBackendRepository,
+  importSourceRepository,
+  importGitHubRepository,
+  listBackendRepositories,
 } from '../services/api';
+import useBackendHealth from '../services/useBackendHealth';
 import {
   analyzeRepositoryFiles,
   createDemoRepositoryFiles,
@@ -47,10 +53,7 @@ export function RepoProvider({ children }) {
   const [chatHistories, setChatHistories] = useState(() =>
     loadFromStorage(STORAGE_CHATS_KEY, {})
   );
-  const [backendHealth, setBackendHealth] = useState({
-    status: 'checking',
-    message: 'Checking FastAPI backend...',
-  });
+  const [backendHealth, refreshBackendHealth] = useBackendHealth();
   const [explorerTarget, setExplorerTarget] = useState(null);
   const [syncingRepoIds, setSyncingRepoIds] = useState({});
 
@@ -77,28 +80,6 @@ export function RepoProvider({ children }) {
       // Ignore storage error
     }
   }, [chatHistories]);
-
-  const refreshBackendHealth = useCallback(async () => {
-    setBackendHealth((prev) => ({ ...prev, status: 'checking' }));
-    try {
-      const data = await checkBackendHealth();
-      setBackendHealth({
-        status: 'online',
-        message: `${data.project || 'RepoMind'} API (${data.status || 'healthy'})`,
-      });
-      return true;
-    } catch (err) {
-      setBackendHealth({
-        status: 'offline',
-        message: getApiErrorMessage(err, 'Backend unreachable at localhost:8000'),
-      });
-      return false;
-    }
-  }, []);
-
-  useEffect(() => {
-    refreshBackendHealth();
-  }, [refreshBackendHealth]);
 
   const updateRepo = useCallback((repoId, updater) => {
     setRepositories((prev) =>
@@ -146,7 +127,7 @@ export function RepoProvider({ children }) {
 
   const syncRepositoryToBackend = useCallback(
     async (repo) => {
-      if (!repo || !repo.chunks?.length) return null;
+      if (!repo) return null;
       setSyncingRepoIds((prev) => ({ ...prev, [repo.id]: true }));
       updateRepo(repo.id, {
         indexStatus: {
@@ -158,7 +139,9 @@ export function RepoProvider({ children }) {
       });
 
       try {
-        const result = await indexRepositoryChunks(repo.id, repo.chunks);
+        const result = ['zip', 'github'].includes(repo.sourceType)
+          ? await reindexBackendRepository(repo.id)
+          : await indexRepositoryChunks(repo.id, repo.chunks);
         updateRepo(repo.id, {
           indexStatus: {
             state: 'indexed',
@@ -168,10 +151,7 @@ export function RepoProvider({ children }) {
             syncedAt: new Date().toISOString(),
           },
         });
-        setBackendHealth({
-          status: 'online',
-          message: 'RepoMind API (healthy)',
-        });
+
         return result;
       } catch (err) {
         const msg = getApiErrorMessage(err, 'Failed to sync chunks to backend');
@@ -196,6 +176,10 @@ export function RepoProvider({ children }) {
 
   const addRepository = useCallback(
     async (repo, { autoSync = true } = {}) => {
+      if (autoSync) {
+        const uploaded = await importSourceRepository(repo.name, repo.files);
+        return hydrateBackendRepository(uploaded, { name: repo.name });
+      }
       setRepositories((prev) => {
         const exists = prev.some((r) => r.id === repo.id);
         if (exists) {
@@ -212,8 +196,7 @@ export function RepoProvider({ children }) {
     [syncRepositoryToBackend]
   );
 
-  const uploadRepositoryToBackend = useCallback(async (file, onProgress) => {
-    const uploaded = await uploadPythonRepository(file, onProgress);
+  const hydrateBackendRepository = async (uploaded, file, activate = true) => {
     const [fileData, graphData, indexStatus] = await Promise.all([
       getRepositoryFiles(uploaded.repo_id),
       getRepositoryGraph(uploaded.repo_id),
@@ -221,7 +204,10 @@ export function RepoProvider({ children }) {
     ]);
     const files = (fileData.files || []).map((item) => ({
       ...item,
-      symbols: item.symbols || [],
+      symbols: (item.symbols || []).map((symbol) => ({ ...symbol,
+        name: symbol.name || symbol.symbol,
+        qualified_name: symbol.qualified_name || symbol.symbol,
+      })),
       symbolCount: item.symbolCount ?? (item.symbols || []).length,
     }));
     const repo = {
@@ -243,10 +229,44 @@ export function RepoProvider({ children }) {
       },
     };
     setRepositories((prev) => [repo, ...prev.filter((item) => item.id !== repo.id)]);
-    setActiveRepoId(repo.id);
-    setBackendHealth({ status: 'online', message: 'RepoMind API (healthy)' });
+    if (activate) setActiveRepoId(repo.id);
+
     return repo;
+  };
+
+  const uploadRepositoryToBackend = useCallback(async (file, onProgress) => {
+    const uploaded = await uploadPythonRepository(file, onProgress);
+    return hydrateBackendRepository(uploaded, file);
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    listBackendRepositories().then(async (records) => {
+      if (cancelled) return;
+      const ids = new Set(records.map((record) => record.repo_id));
+      setRepositories((previous) => previous.filter((repo) => repo.sourceType !== 'zip' || ids.has(repo.id)));
+      for (const record of records) {
+        if (cancelled) break;
+        try { await hydrateBackendRepository(record, {name: record.original_filename || record.repository_name}, false); }
+        catch (error) {
+          const unavailable = { id: record.repo_id, name: record.repository_name,
+            sourceType: 'zip', files: [], chunks: [], graph: {nodes: [], edges: []},
+            totalFiles: record.total_files, totalSymbols: record.total_symbols, totalChunks: record.total_chunks,
+            indexStatus: {state:'error', indexed:false, message:getApiErrorMessage(error, 'Repository source unavailable')},
+          };
+          setRepositories((previous) => [unavailable, ...previous.filter(repo => repo.id !== record.repo_id)]);
+        }
+      }
+    }).catch(() => { /* Health indicator reports API connection failures. */ });
+    return () => { cancelled = true; };
+  }, []);
+
+  const importGitHubToBackend = async (url, branch, options) => {
+    const uploaded = await importGitHubRepository(url, branch, options);
+    const repo = await hydrateBackendRepository(uploaded, {name:url});
+    updateRepo(repo.id, {sourceType:'github', sourceUrl:url});
+    return repo;
+  };
 
   const analyzeRepositoryImpact = useCallback(async (repoId, changedFile) => {
     return getRepositoryImpact(repoId, changedFile);
@@ -254,18 +274,25 @@ export function RepoProvider({ children }) {
 
   const loadDemoRepository = useCallback(async () => {
     const demoFiles = createDemoRepositoryFiles();
-    const analyzed = analyzeRepositoryFiles({
-      repoId: 'auth-service-demo',
+    const analyzed = {
       name: 'auth-service-demo',
       sourceType: 'sample',
       sourceUrl: 'sample_repositories/auth-service-demo',
-      rawFiles: demoFiles,
-    });
+      files: demoFiles,
+    };
     return addRepository(analyzed, { autoSync: true });
   }, [addRepository]);
 
   const removeRepository = useCallback(
-    (repoId) => {
+    async (repoId) => {
+      const repo = repositories.find((item) => item.id === repoId);
+      try {
+        if (repo && ['zip', 'github'].includes(repo.sourceType)) await deleteBackendRepository(repoId);
+      } catch (err) {
+        updateRepo(repoId, { indexStatus: { state: 'error', indexed: false,
+          message: getApiErrorMessage(err, 'Repository deletion failed') } });
+        return;
+      }
       setRepositories((prev) => {
         const remaining = prev.filter((r) => r.id !== repoId);
         if (activeRepoId === repoId) {
@@ -279,7 +306,7 @@ export function RepoProvider({ children }) {
         return copy;
       });
     },
-    [activeRepoId]
+    [activeRepoId, repositories, updateRepo]
   );
 
   const sendChatQuestion = useCallback(
@@ -324,9 +351,9 @@ export function RepoProvider({ children }) {
             status === 503
               ? `Gemini API configuration required: ${detail}. Set GEMINI_API_KEY in the project root .env file and restart FastAPI.`
               : status === 500
-              ? `Backend AI generation failed (${detail}). If the backend terminal shows Gemini "503 UNAVAILABLE" (high demand), retry in a moment or switch GEMINI_MODEL=gemini-3.8-flash in .env and restart FastAPI.`
+              ? `Backend AI generation failed (${detail}). Retry, or check the configured Gemini model and account quota.`
               : !err?.response
-              ? `Cannot reach FastAPI backend at http://localhost:8000 (${detail}). Start the backend with: uvicorn backend.app.main:app --reload`
+              ? `Cannot reach the configured backend API (${detail}). Start the backend with: uvicorn backend.app.main:app --reload`
               : `Error (${status || 'API'}): ${detail}`,
           sources: [],
           timestamp: new Date().toISOString(),
@@ -376,6 +403,7 @@ export function RepoProvider({ children }) {
     syncingRepoIds,
     addRepository,
     uploadRepositoryToBackend,
+    importGitHubToBackend,
     analyzeRepositoryImpact,
     loadDemoRepository,
     removeRepository,

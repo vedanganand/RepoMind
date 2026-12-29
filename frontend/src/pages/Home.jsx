@@ -63,12 +63,16 @@ export default function Home() {
   const navigate = useNavigate();
   const { loadDemoRepository } = useRepoContext();
   const [launchingDemo, setLaunchingDemo] = useState(false);
+  const [demoError, setDemoError] = useState('');
 
   const handleTryDemo = async () => {
     setLaunchingDemo(true);
+    setDemoError('');
     try {
       await loadDemoRepository();
       navigate('/chat');
+    } catch (error) {
+      setDemoError(error.message || 'Demo import failed. Check the backend connection.');
     } finally {
       setLaunchingDemo(false);
     }
@@ -77,7 +81,7 @@ export default function Home() {
   return (
     <div className="landing-page">
       <Navbar />
-
+      <main>
       <section className="hero-section">
         <div className="hero-glow" />
         <div className="container hero-grid">
@@ -91,8 +95,8 @@ export default function Home() {
               <span className="gradient-text">not weeks.</span>
             </h1>
             <p className="hero-description">
-              RepoMind ingests multi-language software projects, maps every function
-              and module dependency, and lets developers ask direct questions backed
+              RepoMind ingests Python software projects, maps source symbols
+              and internal module imports, and lets developers ask direct questions backed
               by grounded source citations.
             </p>
             <div className="hero-cta-row">
@@ -117,10 +121,11 @@ export default function Home() {
               </Link>
             </div>
 
+            {demoError && <p role="alert" className="inline-banner banner-error">{demoError}</p>}
             <div className="hero-stats-strip">
               <div>
                 <strong>AST + Chunking</strong>
-                <span>Python, JS, TS, Java, Go, C++</span>
+                <span>Python repositories</span>
               </div>
               <div>
                 <strong>FAISS + Gemini</strong>
@@ -138,7 +143,7 @@ export default function Home() {
               <span className="dot red" />
               <span className="dot amber" />
               <span className="dot green" />
-              <span className="preview-title">RepoMind AI Chat — auth-service</span>
+              <span className="preview-title">Illustrative preview — auth-service</span>
             </div>
             <div className="preview-body">
               <div className="preview-prompt">
@@ -240,28 +245,29 @@ export default function Home() {
           <div className="pipeline-grid">
             <div className="pipeline-step">
               <span className="step-num">01</span>
-              <h4>Ingest &amp; Scan</h4>
+              <h3>Ingest &amp; Scan</h3>
               <p>Upload a ZIP, connect GitHub, or select a folder to filter and chunk source files.</p>
             </div>
             <div className="pipeline-step">
               <span className="step-num">02</span>
-              <h4>Embed &amp; Index</h4>
+              <h3>Embed &amp; Index</h3>
               <p>Sentence Transformers (`all-MiniLM-L6-v2`) embeds chunks into persistent per-repo FAISS stores.</p>
             </div>
             <div className="pipeline-step">
               <span className="step-num">03</span>
-              <h4>Map Intelligence</h4>
+              <h3>Map Intelligence</h3>
               <p>Extract functions, classes, import edges, and downstream blast-radius graphs.</p>
             </div>
             <div className="pipeline-step">
               <span className="step-num">04</span>
-              <h4>Ask &amp; Verify</h4>
+              <h3>Ask &amp; Verify</h3>
               <p>Query Gemini RAG and click any <code>[S1]</code> citation to inspect the exact lines.</p>
             </div>
           </div>
         </div>
       </section>
 
+      </main>
       <footer className="landing-footer">
         <div className="container footer-inner">
           <div className="footer-brand">

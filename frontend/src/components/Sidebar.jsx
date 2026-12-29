@@ -104,15 +104,15 @@ export default function Sidebar() {
             <strong>
               {backendHealth.status === 'online'
                 ? 'FastAPI Connected'
-                : backendHealth.status === 'checking'
+                : ['checking','connecting'].includes(backendHealth.status)
                 ? 'Checking API...'
-                : 'FastAPI Offline'}
+                : backendHealth.status === 'reconnecting' ? 'Reconnecting...' : backendHealth.status === 'degraded' ? 'FastAPI Degraded' : 'FastAPI Offline'}
             </strong>
             <button
               type="button"
               className="icon-btn"
               onClick={refreshBackendHealth}
-              title="Recheck backend health"
+              title="Retry Connection" aria-label="Retry Connection"
             >
               <IconRefresh size={13} />
             </button>

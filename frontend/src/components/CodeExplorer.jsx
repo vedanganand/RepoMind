@@ -195,6 +195,7 @@ export default function CodeExplorer({ repo }) {
           <input
             type="text"
             placeholder="Filter files or symbols..."
+            aria-label="Filter files or symbols"
             value={fileFilter}
             onChange={(e) => setFileFilter(e.target.value)}
           />
@@ -280,6 +281,7 @@ export default function CodeExplorer({ repo }) {
           <input
             type="text"
             placeholder="Filter functions..."
+            aria-label="Filter functions"
             value={symbolFilter}
             onChange={(e) => setSymbolFilter(e.target.value)}
           />

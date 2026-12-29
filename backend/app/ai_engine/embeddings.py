@@ -12,11 +12,14 @@ def get_embedding_model():
     """Load the configured model once per backend process."""
     try:
         from sentence_transformers import SentenceTransformer
+        import torch
     except ImportError as exc:
         raise RuntimeError(
             "sentence-transformers is missing. Install backend requirements."
         ) from exc
-    return SentenceTransformer(settings.EMBEDDING_MODEL)
+    # Limit CPU oversubscription so ingestion leaves capacity for API requests.
+    torch.set_num_threads(settings.EMBEDDING_CPU_THREADS)
+    return SentenceTransformer(settings.EMBEDDING_MODEL, cache_folder=settings.EMBEDDING_CACHE_PATH)
 
 
 def chunk_to_embedding_text(chunk: dict[str, Any]) -> str:

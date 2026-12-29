@@ -1,5 +1,7 @@
 # RepoMind Integration Implementation Plan (Python-only MVP)
 
+> Historical implementation plan. Current verification status and actual acceptance results are in [FINAL_RELEASE_REPORT.md](FINAL_RELEASE_REPORT.md). Planned items below are not completion claims.
+
 ## Source of truth and scope
 - Source of truth: uploaded `repomind.zip`.
 - Language scope: Python only.
@@ -62,10 +64,12 @@
 - FastAPI router registration.
 - A focused Python ingestion test.
 
-## Known remaining work
-- Frontend still performs client-side analysis and must be switched to backend upload.
-- Repository metadata is not yet stored in SQLite.
-- GitHub import endpoint is not implemented.
-- Function call graph resolution remains approximate/incomplete.
-- Real Gemini and FAISS end-to-end testing requires installed dependencies and a valid API key.
-- Add authentication/authorization before multi-user deployment.
+## Current remaining work
+- Authentication and per-repository ownership authorization.
+- Durable background jobs, distributed lifecycle locking and crash recovery across source/vector/database stores.
+- Live Gemini generation, account-specific model availability and semantic citation quality.
+- Live public/private GitHub acquisition validation; private GitHub support is absent.
+- Complete runtime function-call relationship resolution.
+- Backend dependency locking, deployment and large-scale load/recovery testing.
+
+Python ingestion, SQLite metadata, the frontend production build and the measured local browser workflows have passed the checks identified in the final report. These statements do not certify untested variants or production deployment.

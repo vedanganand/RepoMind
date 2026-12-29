@@ -52,9 +52,9 @@ export default function Navbar() {
             <span>
               {backendHealth.status === 'online'
                 ? 'API Online'
-                : backendHealth.status === 'checking'
+                : ['checking','connecting'].includes(backendHealth.status)
                 ? 'Checking API'
-                : 'API Offline'}
+                : backendHealth.status === 'reconnecting' ? 'API Reconnecting' : backendHealth.status === 'degraded' ? 'API Degraded' : 'API Offline'}
             </span>
           </div>
           <Link to="/dashboard" className="btn btn-primary btn-sm">

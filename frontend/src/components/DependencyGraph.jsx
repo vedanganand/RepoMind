@@ -37,8 +37,9 @@ function computeLayeredLayout(nodes, edges) {
     const curr = queue.shift();
     const nextD = (depth.get(curr) || 0) + 1;
     for (const target of outMap.get(curr) || []) {
-      if (!depth.has(target) || depth.get(target) < nextD) {
-        depth.set(target, Math.min(nextD, 6));
+      const boundedDepth = Math.min(nextD, 6);
+      if (!depth.has(target) || depth.get(target) < boundedDepth) {
+        depth.set(target, boundedDepth);
         queue.push(target);
       }
     }
@@ -123,14 +124,17 @@ export default function DependencyGraph({ repo }) {
     indirect_dependents: [],
     all_affected_files: {},
   });
+  const [impactError, setImpactError] = useState('');
 
   useEffect(() => {
     let active = true;
     if (!selectedFile) return undefined;
+    setImpactError('');
     getRepositoryImpact(repo.id, selectedFile)
       .then((result) => { if (active) setImpact(result); })
       .catch(() => {
         if (active) {
+          setImpactError('Impact analysis unavailable. Retry after checking the backend.');
           setImpact({
             changed_file: selectedFile,
             direct_dependents: [],
@@ -201,6 +205,7 @@ export default function DependencyGraph({ repo }) {
             <input
               type="text"
               placeholder="Filter modules..."
+              aria-label="Filter modules"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
@@ -367,6 +372,14 @@ export default function DependencyGraph({ repo }) {
                     <g
                       key={node.id}
                       className={`graph-node-group ${stateClass}`}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault();
+                          setSelectedFile(node.id);
+                        }
+                      }}
                       transform={`translate(${pos.x - 84}, ${pos.y - 24})`}
                       onClick={() => setSelectedFile(node.id)}
                       onDoubleClick={() => {
@@ -383,7 +396,8 @@ export default function DependencyGraph({ repo }) {
                         {shortLabel}
                       </text>
                       <text x="12" y="37" className="node-subtitle">
-                        {node.language || 'module'} • {node.symbolCount || 0} symbols
+                        {node.language || 'Python'}
+                        {Number.isInteger(node.symbolCount) ? ` • ${node.symbolCount} symbols` : ''}
                       </text>
                     </g>
                   );
@@ -419,12 +433,12 @@ export default function DependencyGraph({ repo }) {
         </div>
       </div>
 
-      <ImpactAnalysis
+      {impactError ? <div role="alert">{impactError}</div> : <ImpactAnalysis
         repo={repo}
         selectedFile={selectedFile}
         onSelectFile={setSelectedFile}
         impact={impact}
-      />
+      />}
     </div>
   );
 }

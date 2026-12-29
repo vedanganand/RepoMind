@@ -1,33 +1,9 @@
-# Phase 3 — React and FastAPI integration
+# Phase 3 — frontend/backend integration
 
-## What changed
-- ZIP upload now sends the original archive to `POST /api/repositories/upload`.
-- FastAPI performs Python-only extraction, AST parsing, chunk creation and FAISS indexing.
-- React stores the backend-generated `repo_id` and loads files/symbols from the backend.
-- Code Explorer receives source content and symbol metadata from `GET /api/repositories/{repo_id}/files`.
-- Dependency Graph receives the backend graph from `GET /api/repositories/{repo_id}/graph`.
-- Change Impact requests use `POST /api/repositories/{repo_id}/impact`.
-- AI chat continues to call `POST /api/questions/ask` with the same backend repository ID.
+Current audit evidence is in [FINAL_RELEASE_REPORT.md](FINAL_RELEASE_REPORT.md).
 
-## Run locally
-Terminal 1 (project root):
-```bash
-uvicorn backend.app.main:app --reload
-```
+ZIP upload sends the archive to FastAPI. Folder and built-in demo imports send source files to `/api/repositories/import`. GitHub URLs now use `/api/repositories/github` and persisted import-job polling, as documented in GITHUB_INTEGRATION_FIX.md. All new imports use server-side Python AST parsing, persistent SQLite metadata and FAISS indexing. React loads source/symbols, graph and index status using the returned repository ID. Sync and Delete call the backend lifecycle endpoints; startup restores repositories through the backend list API.
 
-Terminal 2:
-```bash
-cd frontend
-npm install
-npm run dev
-```
+Live browser verification covers sample ZIP, local folder and built-in demo. The GitHub browser test uses explicit remote-acquisition fixtures, followed by real backend ingestion; live GitHub and private repositories are not certified. Only Python is supported.
 
-Open `http://localhost:5173`, upload a ZIP containing Python source files, and wait for the backend response.
-
-## Important scope notes
-- The ZIP upload path is backend-authoritative and Python-only.
-- The existing local-folder and public-GitHub tabs still use the legacy browser-side analysis path. They are not yet integrated with backend ingestion.
-- Private GitHub ingestion is not implemented.
-- Browser state is still localStorage-based; server-side repository metadata persistence is Phase 4.
-- Graph and impact requests are backend-backed for repositories created through ZIP upload.
-- Frontend build could not be confirmed in this environment because `vite` was not installed and `npm ci` timed out. Run `npm install` locally before validating the build.
+See the root README for exact setup, tests and the production build command. Put Vite overrides in `frontend/.env.local`, not only the project-root `.env`.

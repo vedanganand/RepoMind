@@ -171,6 +171,7 @@ export default function ChatBox({ repo }) {
         <input
           type="text"
           className="chat-input"
+          aria-label="Repository question"
           placeholder={`Ask a question about ${repo.name} (e.g., "Where is login authentication implemented?")`}
           value={input}
           onChange={(e) => setInput(e.target.value)}
