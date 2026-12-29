@@ -18,9 +18,14 @@ def main():
     try:
         with genai.Client(api_key=settings.GEMINI_API_KEY,http_options={'timeout':60000,'retry_options':{'attempts':1}}) as client:
             available={m.name.removeprefix('models/') for m in client.models.list() if 'generateContent' in (m.supported_actions or [])}
-            candidates=[m for m in FREE_MODELS if m in available]
+            if settings.GEMINI_FREE_TIER_ONLY:
+                candidates=[m for m in FREE_MODELS if m in available]
+            else:
+                preferred=[m for m in FREE_MODELS if m in available]
+                others=sorted(m for m in available if m not in preferred and m.startswith('gemini'))
+                candidates=preferred+others
             if not candidates:
-                print('BLOCKED: No documented allowlisted free-tier model is available. No generation sent.')
+                print('BLOCKED: No compatible Gemini generateContent model is available. No generation sent.')
                 return 3
             model=candidates[0]
             response=client.models.generate_content(model=model,contents='Reply exactly: RepoMind connectivity OK',config={'max_output_tokens':64,'temperature':0})
